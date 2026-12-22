@@ -1,43 +1,79 @@
+using GpuGamesBench.Api.Common;
 using GpuGamesBench.Api.Data;
+using GpuGamesBench.Api.Endpoints;
+using GpuGamesBench.Api.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
 
+builder.Services.AddScoped<CatalogService>();
+builder.Services.AddScoped<CompareService>();
+builder.Services.AddScoped<VideoIngestService>();
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-builder.Services.AddCors(options =>
+const string FrontendCorsPolicy = "Frontend";
+
+var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
+if (builder.Environment.IsDevelopment() && (corsOrigins is null || corsOrigins.Length == 0))
 {
-    options.AddPolicy("FrontendDev", policy =>
+    corsOrigins = ["http://localhost:4200", "https://localhost:4200", "http://localhost:4000"];
+}
+
+if (corsOrigins is { Length: > 0 })
+{
+    builder.Services.AddCors(options =>
     {
-        policy.WithOrigins("http://localhost:4200", "https://localhost:4200", "http://localhost:4000")
-            .AllowAnyHeader()
-            .AllowAnyMethod();
+        options.AddPolicy(FrontendCorsPolicy, policy =>
+        {
+            policy.WithOrigins(corsOrigins)
+                .AllowAnyHeader()
+                .AllowAnyMethod();
+        });
     });
+}
+
+builder.Services.AddOutputCache(options =>
+{
+    options.AddPolicy(CacheTags.Gpus, policy =>
+        policy.Tag(CacheTags.Gpus)
+            .Expire(TimeSpan.FromMinutes(10)));
+
+    options.AddPolicy(CacheTags.Games, policy =>
+        policy.Tag(CacheTags.Games)
+            .Expire(TimeSpan.FromMinutes(10)));
+
+    options.AddPolicy(CacheTags.Compare, policy =>
+        policy.Tag(CacheTags.Compare)
+            .Expire(TimeSpan.FromMinutes(5))
+            .SetVaryByQuery("gpus", "res", "preset", "upscalerMode", "rt", "fg", "game"));
 });
 
 var app = builder.Build();
+
+await DatabaseSeeder.SeedAsync(app.Services, app.Logger);
 
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
-
-app.UseHttpsRedirection();
-app.UseCors("FrontendDev");
-
-app.MapGet("/api/health", async (AppDbContext db, CancellationToken ct) =>
+else
 {
-    var dbConnected = await db.Database.CanConnectAsync(ct);
-    return Results.Ok(new
-    {
-        status = "ok",
-        database = dbConnected ? "connected" : "disconnected",
-        timestampUtc = DateTime.UtcNow
-    });
-})
-.WithName("HealthCheck");
+    app.UseHttpsRedirection();
+}
+
+if (corsOrigins is { Length: > 0 })
+{
+    app.UseCors(FrontendCorsPolicy);
+}
+app.UseOutputCache();
+
+app.MapHealthEndpoints();
+app.MapCatalogEndpoints();
+app.MapCompareEndpoints();
+app.MapAdminVideoEndpoints();
 
 app.Run();
