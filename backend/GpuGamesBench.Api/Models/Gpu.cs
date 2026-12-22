@@ -1,12 +1,18 @@
+using GpuGamesBench.Contracts;
+
 namespace GpuGamesBench.Api.Models;
 
-public class Gpu
+public sealed class Gpu
 {
-    public int Id { get; set; }
+    public short Id { get; set; }
+    public required string Slug { get; set; }
     public required string Name { get; set; }
-    public required string Manufacturer { get; set; }
-    public int VramGb { get; set; }
-    public int ReleaseYear { get; set; }
+    public GpuVendor Vendor { get; set; }
+    public short VramGb { get; set; }
+    public MemoryType? MemoryType { get; set; }
+    public short? BusWidthBit { get; set; }
+    public short? BoostClockMhz { get; set; }
+    public short? TdpW { get; set; }
 
-    public ICollection<BenchmarkResult> Benchmarks { get; set; } = [];
+    public ICollection<BenchmarkRun> BenchmarkRuns { get; set; } = [];
 }

@@ -1,11 +1,11 @@
 namespace GpuGamesBench.Api.Models;
 
-public class Game
+public sealed class Game
 {
-    public int Id { get; set; }
+    public short Id { get; set; }
+    public required string Slug { get; set; }
     public required string Title { get; set; }
-    public int ReleaseYear { get; set; }
-    public string? Engine { get; set; }
+    public short? ReleaseYear { get; set; }
 
-    public ICollection<BenchmarkResult> Benchmarks { get; set; } = [];
+    public ICollection<BenchmarkRun> BenchmarkRuns { get; set; } = [];
 }
