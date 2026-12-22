@@ -1,0 +1,6 @@
+@GpuGamesBench.Api_HostAddress = http://localhost:5136
+
+GET {{GpuGamesBench.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
