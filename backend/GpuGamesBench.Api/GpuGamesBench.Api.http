@@ -1,6 +1,84 @@
-@GpuGamesBench.Api_HostAddress = http://localhost:5136
+@HostAddress = http://localhost:5136
+@AdminSecret = dev-admin-secret
+@SampleYoutubeId = sampleIngest1
 
-GET {{GpuGamesBench.Api_HostAddress}}/weatherforecast/
+### Health Check
+GET {{HostAddress}}/api/health
 Accept: application/json
 
-###
+### List All GPUs
+GET {{HostAddress}}/api/gpus
+Accept: application/json
+
+### List All Games
+GET {{HostAddress}}/api/games
+Accept: application/json
+
+### Compare GPUs (unfiltered)
+GET {{HostAddress}}/api/compare?gpus=rtx-5060-8gb,rtx-4070-12gb,rx-7800-xt-16gb
+Accept: application/json
+
+### Compare GPUs (filtered apples-to-apples upscalerMode=quality)
+GET {{HostAddress}}/api/compare?gpus=rtx-5060-8gb,rtx-4070-12gb,rx-7800-xt-16gb,rx-9070-xt-16gb,arc-b580-12gb&res=1440p&upscalerMode=quality&rt=rt&fg=off&game=cyberpunk-2077
+Accept: application/json
+
+### Admin: Check if video exists
+GET {{HostAddress}}/api/admin/videos/exists?youtubeId=tgBench2501
+X-Admin-Secret: {{AdminSecret}}
+Accept: application/json
+
+### Admin: Ingest video and benchmark runs
+POST {{HostAddress}}/api/admin/ingest
+X-Admin-Secret: {{AdminSecret}}
+Content-Type: application/json
+
+{
+  "video": {
+    "youtubeVideoId": "{{SampleYoutubeId}}",
+    "channelName": "Testing Games",
+    "title": "RTX 5070 vs RX 9070 XT — Cyberpunk 2077 Benchmark",
+    "testCpu": "Ryzen 7 9800X3D",
+    "publishedAt": "2025-09-01"
+  },
+  "replaceExisting": true,
+  "runs": [
+    {
+      "gpuSlug": "rtx-5070-12gb",
+      "gameSlug": "cyberpunk-2077",
+      "gameTitle": "Cyberpunk 2077",
+      "gameReleaseYear": 2020,
+      "resolution": "1440p",
+      "preset": "ultra",
+      "upscalerTech": "dlss",
+      "upscalerMode": "quality",
+      "frameGenMode": "off",
+      "rtLevel": "rt",
+      "avgFps": 95,
+      "low1Pct": 76,
+      "sourceType": "chart",
+      "warningFlag": null,
+      "timestampSec": 145
+    },
+    {
+      "gpuSlug": "rx-9070-xt-16gb",
+      "gameSlug": "cyberpunk-2077",
+      "gameTitle": "Cyberpunk 2077",
+      "gameReleaseYear": 2020,
+      "resolution": "1440p",
+      "preset": "ultra",
+      "upscalerTech": "fsr",
+      "upscalerMode": "quality",
+      "frameGenMode": "off",
+      "rtLevel": "rt",
+      "avgFps": 93,
+      "low1Pct": 74,
+      "sourceType": "chart",
+      "warningFlag": null,
+      "timestampSec": 162
+    }
+  ]
+}
+
+### Admin: Delete video (cascade deletes benchmark runs)
+DELETE {{HostAddress}}/api/admin/videos/{{SampleYoutubeId}}
+X-Admin-Secret: {{AdminSecret}}
