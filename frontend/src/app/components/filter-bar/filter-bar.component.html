@@ -1,0 +1,199 @@
+<div class="filter-bar" role="region" aria-label="Benchmark filters">
+  <div class="filter-group game-group">
+    <span class="sr-only" [id]="gameLabelId">Game</span>
+    <button
+      #gameTriggerBtn
+      type="button"
+      class="filter-control game-trigger"
+      [class.has-value]="!!filters().game"
+      [style.anchor-name]="supportsNativePopover() ? anchorName : null"
+      aria-haspopup="dialog"
+      [attr.aria-controls]="supportsNativePopover() || gameOpen() ? panelId : null"
+      [attr.aria-expanded]="gameOpen()"
+      [attr.aria-labelledby]="gameLabelId + ' ' + gameValueId"
+      (click)="toggleGameMenu()"
+    >
+      <span [id]="gameValueId" class="game-trigger-text">{{ selectedGameTitle() }}</span>
+      <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <polyline points="6 9 12 15 18 9"></polyline>
+      </svg>
+    </button>
+
+    @if (supportsNativePopover() || gameOpen()) {
+      <div
+        #gamePanelEl
+        [id]="panelId"
+        [attr.popover]="supportsNativePopover() ? 'auto' : null"
+        [style.position-anchor]="supportsNativePopover() ? anchorName : null"
+        role="dialog"
+        aria-label="Select game"
+        class="game-panel"
+        [class.game-popover]="supportsNativePopover()"
+        [class.game-fallback]="!supportsNativePopover()"
+        (toggle)="onNativeGameToggle($event)"
+      >
+        <label class="sr-only" [for]="searchId">Search games</label>
+        <input
+          #gameSearchInput
+          [id]="searchId"
+          type="search"
+          class="game-search"
+          role="combobox"
+          aria-expanded="true"
+          aria-autocomplete="list"
+          [attr.aria-controls]="listboxId"
+          [attr.aria-activedescendant]="activeGameOptionId()"
+          placeholder="Search games..."
+          [value]="gameQuery()"
+          (input)="onGameSearch($event)"
+          (keydown)="onGameSearchKeydown($event)"
+          autocomplete="off"
+        />
+        <div
+          [id]="listboxId"
+          class="game-options"
+          role="listbox"
+          aria-label="Games"
+        >
+          @for (opt of gameOptions(); track opt.slug ?? '__all__'; let idx = $index) {
+            <button
+              type="button"
+              role="option"
+              tabindex="-1"
+              [id]="gameOptionId(idx)"
+              class="game-option"
+              [class.selected]="filters().game === opt.slug"
+              [class.highlighted]="idx === activeGameIndex()"
+              [attr.aria-selected]="filters().game === opt.slug"
+              (mouseenter)="activeGameIndex.set(idx)"
+              (click)="pickGame(opt.slug)"
+            >
+              <span class="game-title">{{ opt.title }}</span>
+              @if (opt.releaseYear) {
+                <span class="game-year tabular-nums">{{ opt.releaseYear }}</span>
+              }
+            </button>
+          } @empty {
+            <p class="empty-games">No games found</p>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <div class="filter-group">
+    <label class="sr-only" for="filter-res">Resolution</label>
+    <select
+      id="filter-res"
+      name="res"
+      class="filter-control"
+      [class.has-value]="!!filters().res"
+      [value]="filters().res ?? ''"
+      (change)="onSelectChange('res', $event)"
+    >
+      <option value="">Resolution</option>
+      @for (res of resolutions(); track res) {
+        <option [value]="res">{{ formatResolution(res) }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <label class="sr-only" for="filter-preset">Preset</label>
+    <select
+      id="filter-preset"
+      name="preset"
+      class="filter-control"
+      [class.has-value]="!!filters().preset"
+      [value]="filters().preset ?? ''"
+      (change)="onSelectChange('preset', $event)"
+    >
+      <option value="">Preset</option>
+      @for (preset of presets(); track preset) {
+        <option [value]="preset">{{ formatPreset(preset) }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <label class="sr-only" for="filter-upscaler">Upscaler</label>
+    <select
+      id="filter-upscaler"
+      name="upscalerMode"
+      class="filter-control"
+      [class.has-value]="!!filters().upscalerMode"
+      [value]="filters().upscalerMode ?? ''"
+      (change)="onSelectChange('upscalerMode', $event)"
+    >
+      <option value="">Upscaler</option>
+      @for (mode of upscalerModes(); track mode) {
+        <option [value]="mode">{{ formatUpscalerMode(mode) }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <label class="filter-switch" [class.has-value]="filters().rt" for="filter-rt">
+      <input
+        id="filter-rt"
+        name="rt"
+        type="checkbox"
+        role="switch"
+        class="switch-input"
+        [checked]="filters().rt"
+        (change)="onToggleChange('rt', $event)"
+      />
+      <span class="switch-track" aria-hidden="true">
+        <span class="switch-thumb"></span>
+      </span>
+      <span class="switch-label">Ray Tracing</span>
+    </label>
+  </div>
+
+  <div class="filter-group">
+    <label class="filter-switch" [class.has-value]="filters().fg" for="filter-fg">
+      <input
+        id="filter-fg"
+        name="fg"
+        type="checkbox"
+        role="switch"
+        class="switch-input"
+        [checked]="filters().fg"
+        (change)="onToggleChange('fg', $event)"
+      />
+      <span class="switch-track" aria-hidden="true">
+        <span class="switch-thumb"></span>
+      </span>
+      <span class="switch-label">Frame Gen</span>
+    </label>
+  </div>
+
+  <div class="filter-group">
+    <label
+      class="filter-switch"
+      [class.has-value]="filters().completeOnly"
+      for="filter-complete"
+      title="Show only presets where every selected GPU has benchmark data"
+    >
+      <input
+        id="filter-complete"
+        name="completeOnly"
+        type="checkbox"
+        role="switch"
+        class="switch-input"
+        [checked]="filters().completeOnly"
+        (change)="onToggleChange('completeOnly', $event)"
+      />
+      <span class="switch-track" aria-hidden="true">
+        <span class="switch-thumb"></span>
+      </span>
+      <span class="switch-label">All GPUs tested</span>
+    </label>
+  </div>
+
+  @if (activeFiltersPresent()) {
+    <button type="button" class="reset-btn" (click)="resetFilters.emit()">
+      Reset
+    </button>
+  }
+</div>
