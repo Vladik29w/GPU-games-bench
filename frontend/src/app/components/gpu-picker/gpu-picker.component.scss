@@ -1,0 +1,320 @@
+:host,
+.picker-root {
+  display: block;
+  block-size: 100%;
+}
+
+.picker-root {
+  position: relative;
+}
+
+.add-gpu-slot-btn,
+.picker-panel:is(:popover-open, .picker-fallback),
+.gpu-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.add-gpu-slot-btn {
+  inline-size: 100%;
+  block-size: 100%;
+  min-block-size: 104px;
+  padding: 0.875rem;
+  border: 0;
+  background: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+
+  &:hover:not(:disabled) {
+    background: var(--bg-ghost);
+
+    .add-gpu-btn {
+      border-color: var(--border-strong);
+    }
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+
+    .add-gpu-btn {
+      opacity: 0.55;
+    }
+  }
+}
+
+.add-gpu-btn,
+.picker-panel,
+.search-input,
+.vendor-chip {
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+}
+
+.add-gpu-btn,
+.picker-panel,
+.search-input {
+  border-radius: 8px;
+}
+
+.add-gpu-btn {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.slot-caption,
+.panel-slot,
+.close-btn,
+.empty-msg {
+  color: var(--text-muted);
+}
+
+.slot-caption {
+  font-size: 0.6875rem;
+}
+
+.picker-panel {
+  inline-size: min(320px, calc(100vw - 24px));
+  max-block-size: min(420px, 75vh);
+  padding: 0.75rem;
+  box-shadow: var(--shadow-popover);
+  gap: 0.6rem;
+}
+
+.picker-popover {
+  opacity: 0;
+  transition: 0.18s ease-out;
+  transition-property: opacity, scale, display, overlay;
+  transition-behavior: allow-discrete;
+
+  &:popover-open {
+    opacity: 1;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .picker-popover {
+    scale: 0.96;
+
+    &:popover-open {
+      scale: 1;
+
+      @starting-style {
+        scale: 0.96;
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picker-popover {
+    transition-duration: 90ms;
+  }
+}
+
+@supports (position-area: block-end) {
+  .picker-popover {
+    inset: auto;
+    margin: 6px 0 0;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+.picker-fallback {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  z-index: 60;
+}
+
+.panel-header,
+.gpu-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.panel-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.panel-slot {
+  margin-inline-start: auto;
+  font-size: 0.72rem;
+}
+
+.close-btn {
+  min-inline-size: 28px;
+  min-block-size: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-size: 1.1rem;
+  line-height: 1;
+
+  &:hover {
+    background: var(--bg-muted);
+    color: var(--text-primary);
+  }
+}
+
+.search-input {
+  inline-size: 100%;
+  min-block-size: 36px;
+  padding-inline: 0.65rem;
+  background: var(--bg-input);
+
+  &:focus {
+    outline: 2px solid var(--brand-purple);
+    border-color: var(--brand-purple);
+  }
+}
+
+.search-input,
+.empty-msg {
+  font-size: 0.8125rem;
+}
+
+.vendor-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.vendor-chip {
+  min-block-size: 26px;
+  padding-inline: 0.6rem;
+  border-radius: 99px;
+  font-size: 0.72rem;
+  font-weight: 500;
+
+  &:hover:not(.active) {
+    border-color: var(--border-strong);
+  }
+
+  &.active {
+    background: var(--text-primary);
+    border-color: var(--text-primary);
+    color: #fff;
+  }
+}
+
+.gpu-list {
+  gap: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-block-size: 260px;
+}
+
+.gpu-option {
+  inline-size: 100%;
+  padding: 0.45rem 0.55rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: start;
+
+  &.highlighted,
+  &:hover {
+    background: var(--bg-muted);
+  }
+
+  &::before {
+    content: '';
+    inline-size: 24px;
+    block-size: 24px;
+    flex: none;
+    border-radius: 5px;
+    background-color: var(--vendor-bar);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+  }
+
+  &[data-vendor='nvidia']::before {
+    background-color: #fff;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+    background-image: url('/logos/nvidia-icon.png');
+    background-image: image-set(
+      url('/logos/nvidia-icon.avif') type('image/avif') 1x,
+      url('/logos/nvidia-icon-2x.avif') type('image/avif') 2x,
+      url('/logos/nvidia-icon.webp') type('image/webp') 1x,
+      url('/logos/nvidia-icon-2x.webp') type('image/webp') 2x,
+      url('/logos/nvidia-icon.png') type('image/png') 1x,
+      url('/logos/nvidia-icon-2x.png') type('image/png') 2x
+    );
+  }
+
+  &[data-vendor='amd']::before {
+    background-color: #fff;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+    background-image: url('/logos/amd-icon.png');
+    background-image: image-set(
+      url('/logos/amd-icon.avif') type('image/avif') 1x,
+      url('/logos/amd-icon-2x.avif') type('image/avif') 2x,
+      url('/logos/amd-icon.webp') type('image/webp') 1x,
+      url('/logos/amd-icon-2x.webp') type('image/webp') 2x,
+      url('/logos/amd-icon.png') type('image/png') 1x,
+      url('/logos/amd-icon-2x.png') type('image/png') 2x
+    );
+  }
+
+  &[data-vendor='intel']::before {
+    background-color: #fff;
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+    background-image: url('/logos/intel-icon.png');
+    background-image: image-set(
+      url('/logos/intel-icon.avif') type('image/avif') 1x,
+      url('/logos/intel-icon-2x.avif') type('image/avif') 2x,
+      url('/logos/intel-icon.webp') type('image/webp') 1x,
+      url('/logos/intel-icon-2x.webp') type('image/webp') 2x,
+      url('/logos/intel-icon.png') type('image/png') 1x,
+      url('/logos/intel-icon-2x.png') type('image/png') 2x
+    );
+  }
+
+  &[data-vendor='other']::before {
+    inline-size: 8px;
+    block-size: 8px;
+    margin-inline: 8px;
+    border-radius: 50%;
+  }
+}
+
+.option-name {
+  min-inline-size: 0;
+  flex: 1;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.empty-msg {
+  margin: 0;
+  padding: 1rem;
+  text-align: center;
+}
+
+@media (pointer: coarse) {
+  .close-btn {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+
+  .search-input,
+  .vendor-chip,
+  .gpu-option {
+    min-block-size: 44px;
+  }
+}

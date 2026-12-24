@@ -1,0 +1,103 @@
+<div class="picker-root">
+  <button
+    #triggerButton
+    type="button"
+    class="add-gpu-slot-btn"
+    [style.anchor-name]="supportsNativePopover() ? anchorName : null"
+    [disabled]="disabled() || !hasAnyRemaining()"
+    aria-haspopup="dialog"
+    [attr.aria-controls]="supportsNativePopover() || isOpen() ? panelId : null"
+    [attr.aria-expanded]="isOpen()"
+    [attr.aria-label]="triggerAriaLabel()"
+    (click)="togglePanel()"
+  >
+    <span class="add-gpu-btn">{{ triggerText() }}</span>
+    <span class="slot-caption tabular-nums">{{ slotCaption() }}</span>
+  </button>
+
+  @if (supportsNativePopover() || isOpen()) {
+    <div
+      #panelEl
+      [id]="panelId"
+      [attr.popover]="supportsNativePopover() ? 'auto' : null"
+      [style.position-anchor]="supportsNativePopover() ? anchorName : null"
+      role="dialog"
+      aria-label="Select GPU"
+      class="picker-panel"
+      [class.picker-popover]="supportsNativePopover()"
+      [class.picker-fallback]="!supportsNativePopover()"
+      (toggle)="onNativeToggle($event)"
+    >
+      <div class="panel-header">
+        <span class="panel-title">Add GPU</span>
+        <span class="panel-slot tabular-nums">{{ slotCaption() }}</span>
+        <button
+          type="button"
+          class="close-btn"
+          aria-label="Close GPU picker"
+          (click)="closePanel(true)"
+        >
+          ×
+        </button>
+      </div>
+
+      <label class="sr-only" [for]="searchId">Search GPU</label>
+      <input
+        #searchInput
+        [id]="searchId"
+        type="search"
+        class="search-input"
+        role="combobox"
+        aria-expanded="true"
+        aria-autocomplete="list"
+        [attr.aria-controls]="listboxId"
+        [attr.aria-activedescendant]="activeOptionId()"
+        placeholder="Search: name, brand, VRAM..."
+        [value]="searchQuery()"
+        (input)="onSearchInput($event)"
+        (keydown)="onSearchKeydown($event)"
+        autocomplete="off"
+      />
+
+      <div class="vendor-chips" role="group" aria-label="Filter by vendor">
+        @for (chip of vendorChips; track chip.value) {
+          <button
+            type="button"
+            class="vendor-chip"
+            [class.active]="vendorFilter() === chip.value"
+            [attr.aria-pressed]="vendorFilter() === chip.value"
+            (click)="setVendorFilter(chip.value)"
+          >
+            {{ chip.label }}
+          </button>
+        }
+      </div>
+
+      <div
+        [id]="listboxId"
+        class="gpu-list"
+        role="listbox"
+        aria-label="Available GPUs"
+      >
+        @for (gpu of filteredGpus(); track gpu.slug; let idx = $index) {
+          <button
+            type="button"
+            role="option"
+            tabindex="-1"
+            [id]="optionId(idx)"
+            class="gpu-option"
+            [class.highlighted]="idx === activeIndex()"
+            [attr.aria-selected]="idx === activeIndex()"
+            [attr.data-vendor]="vendorKey(gpu.vendor)"
+            (mouseenter)="activeIndex.set(idx)"
+            (click)="selectGpu(gpu.slug)"
+          >
+            <span class="option-name">{{ gpu.name }}</span>
+          </button>
+        } @empty {
+          <p class="empty-msg">No GPUs found</p>
+        }
+      </div>
+    </div>
+  }
+</div>
