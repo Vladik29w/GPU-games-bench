@@ -1,0 +1,75 @@
+<div class="page-shell">
+  <app-site-header
+    [activeTab]="activeTab()"
+    [canAddGpu]="canAddGpu()"
+    [shareNotice]="shareNotice()"
+    (tabChange)="setTab($event)"
+    (gamesClick)="openGamesFilter()"
+    (searchClick)="openGpuSearch()"
+    (shareClick)="shareComparison()"
+  />
+
+  <section class="hero-strip">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <div class="hero-title-row">
+          <span class="hero-square" aria-hidden="true"></span>
+          <h1 class="hero-title">GPU Comparison</h1>
+        </div>
+        <p class="hero-subtitle">
+          {{
+            activeTab() === 'specs'
+              ? 'Side-by-side hardware specifications: memory, bus, clocks, and power'
+              : 'Compare graphics cards across real game benchmarks'
+          }}
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <main id="main-content" class="page-main" tabindex="-1">
+    @if (catalogError()) {
+      <section class="state-card error-card" role="alert">
+        <span class="state-icon" aria-hidden="true">⚠</span>
+        <div>
+          <h2>Failed to load data</h2>
+          <p>{{ catalogError() }}</p>
+        </div>
+        <button type="button" class="action-btn primary" (click)="loadCatalog()">
+          Try again
+        </button>
+      </section>
+    } @else if (loadingCatalog() || (allGpus().length === 0 && !isBrowser)) {
+      <section class="state-card" aria-busy="true" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Loading GPU catalog...</span>
+      </section>
+    } @else {
+      <app-compare-table
+        [allGpus]="allGpus()"
+        [allGames]="allGames()"
+        [selectedGpus]="selectedGpus()"
+        [selectedSlugs]="selectedSlugs()"
+        [maxGpus]="maxGpus"
+        [activeTab]="activeTab()"
+        [filters]="filters()"
+        [availableFilters]="availableFilters()"
+        [rows]="rows()"
+        [loadingCompare]="loadingCompare()"
+        [compareError]="compareError()"
+        [hasFilters]="hasFilters()"
+        [canClearCorner]="canClearCorner()"
+        (tabChange)="setTab($event)"
+        (addGpu)="addGpu($event)"
+        (removeGpu)="removeGpu($event)"
+        (clearAll)="clearAll()"
+        (restoreDefaults)="restoreDefaults()"
+        (retryCompare)="retryCompare()"
+        (filtersChange)="onFiltersChange($event)"
+        (resetFilters)="resetFilters()"
+      />
+    }
+  </main>
+
+  <app-site-footer />
+</div>
