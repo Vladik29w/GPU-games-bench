@@ -1,0 +1,291 @@
+<div
+  class="table-card"
+  role="tabpanel"
+  [id]="'panel-' + activeTab()"
+  [attr.aria-labelledby]="'tab-' + activeTab()"
+>
+  <div
+    tabindex="0"
+    role="region"
+    aria-labelledby="compare-table-caption"
+    class="table-wrapper"
+    [class.is-refreshing]="loadingCompare() && rows().length > 0"
+    [attr.aria-busy]="loadingCompare()"
+  >
+    <table class="compare-table">
+      <caption id="compare-table-caption" class="sr-only">
+        GPU comparison table: game benchmarks and hardware specifications
+      </caption>
+
+      <colgroup>
+        <col class="col-label" />
+        @for (gpu of selectedGpus(); track gpu.slug) {
+          <col class="col-gpu" />
+        }
+        <col class="col-add" />
+      </colgroup>
+
+      <thead>
+        <tr class="gpu-header-row">
+          <th scope="col" class="corner-cell sticky-left">
+            <div class="corner-inner">
+              <span class="selected-count tabular-nums">
+                <span class="count-square" aria-hidden="true"></span>
+                {{ formatSelectedCount(selectedGpus().length, maxGpus()) }}
+              </span>
+              <button
+                type="button"
+                class="clear-btn"
+                title="Clear all selected GPUs"
+                [disabled]="!canClearCorner()"
+                (click)="clearAll.emit()"
+              >
+                <svg
+                  class="trash-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 6h18" />
+                  <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                  <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                </svg>
+                <span>Clear</span>
+              </button>
+            </div>
+          </th>
+
+          @for (gpu of selectedGpus(); track gpu.slug) {
+            <th
+              appGpuHeaderCell
+              [gpu]="gpu"
+              (remove)="removeGpu.emit($event)"
+            ></th>
+          }
+
+          <th scope="col" class="add-gpu-header">
+            <app-gpu-picker
+              [allGpus]="allGpus()"
+              [selectedSlugs]="selectedSlugs()"
+              [maxGpus]="maxGpus()"
+              (gpuSelected)="addGpu.emit($event)"
+            />
+          </th>
+        </tr>
+
+        <tr class="toolbar-row">
+          <td [attr.colspan]="columnCount()" class="toolbar-td">
+            <div class="sticky-toolbar">
+              <div
+                #tablistEl
+                class="tablist"
+                [class.has-pill]="pillReady()"
+                role="tablist"
+                aria-label="Comparison mode"
+                (keydown)="onTabKeydown($event)"
+              >
+                @if (pillReady()) {
+                  <span
+                    class="tab-pill"
+                    [class.is-animated]="pillAnimated()"
+                    [style.left.px]="pillLeft()"
+                    [style.width.px]="pillWidth()"
+                    aria-hidden="true"
+                  ></span>
+                }
+                <button
+                  #tabBenchmarks
+                  id="tab-benchmarks"
+                  type="button"
+                  role="tab"
+                  class="tab-btn"
+                  [attr.aria-selected]="activeTab() === 'benchmarks'"
+                  [attr.aria-controls]="activeTab() === 'benchmarks' ? 'panel-benchmarks' : null"
+                  [attr.tabindex]="activeTab() === 'benchmarks' ? 0 : -1"
+                  (click)="tabChange.emit('benchmarks')"
+                >
+                  Game Benchmarks
+                </button>
+                <button
+                  #tabSpecs
+                  id="tab-specs"
+                  type="button"
+                  role="tab"
+                  class="tab-btn"
+                  [attr.aria-selected]="activeTab() === 'specs'"
+                  [attr.aria-controls]="activeTab() === 'specs' ? 'panel-specs' : null"
+                  [attr.tabindex]="activeTab() === 'specs' ? 0 : -1"
+                  (click)="tabChange.emit('specs')"
+                >
+                  Specs
+                </button>
+              </div>
+
+              @if (activeTab() === 'benchmarks') {
+                <app-filter-bar
+                  [games]="allGames()"
+                  [availableFilters]="availableFilters()"
+                  [filters]="filters()"
+                  (filtersChange)="filtersChange.emit($event)"
+                  (resetFilters)="resetFilters.emit()"
+                />
+              } @else {
+                <span class="specs-summary-note">
+                  Showing {{ specRows.length }} core specs
+                </span>
+              }
+            </div>
+          </td>
+        </tr>
+      </thead>
+
+      @if (activeTab() === 'benchmarks') {
+        <tbody aria-label="Game benchmarks">
+          @if (selectedGpus().length === 0) {
+            <tr>
+              <td [attr.colspan]="columnCount()" class="empty-td">
+                <div class="empty-box">
+                  <p>Select at least one GPU using "+ Add GPU".</p>
+                  @if (allGpus().length > 0) {
+                    <button
+                      type="button"
+                      class="action-btn primary"
+                      (click)="restoreDefaults.emit()"
+                    >
+                      Load default GPUs
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @else if (compareError()) {
+            <tr>
+              <td [attr.colspan]="columnCount()" class="empty-td">
+                <div class="empty-box" role="alert">
+                  <p>{{ compareError() }}</p>
+                  <button type="button" class="action-btn primary" (click)="retryCompare.emit()">
+                    Try again
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @else if (loadingCompare() && rows().length === 0) {
+            <tr>
+              <td [attr.colspan]="columnCount()" class="empty-td">
+                <div class="empty-box" aria-live="polite">
+                  <span class="spinner" aria-hidden="true"></span>
+                  <span>Loading benchmarks...</span>
+                </div>
+              </td>
+            </tr>
+          } @else if (rows().length === 0) {
+            <tr>
+              <td [attr.colspan]="columnCount()" class="empty-td">
+                <div class="empty-box">
+                  <p>No results match the selected filters.</p>
+                  @if (hasFilters()) {
+                    <button type="button" class="action-btn" (click)="resetFilters.emit()">
+                      Reset filters
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @else {
+            @for (row of rows(); track trackRow(row)) {
+              <tr class="data-row">
+                <th scope="row" class="row-header sticky-left">
+                  <div class="game-title">{{ row.gameTitle }}</div>
+                  <div class="settings-line tabular-nums">{{ formatSettingsSubtitle(row) }}</div>
+                  @let upscaleLabel = getUpscalePill(row);
+                  @if (upscaleLabel || row.rtLevel !== 'off' || row.frameGenMode !== 'off') {
+                    <div class="pill-row">
+                      @if (upscaleLabel) {
+                        <span class="setting-pill upscale-pill">{{ upscaleLabel }}</span>
+                      }
+                      @if (row.rtLevel === 'rt') {
+                        <span class="setting-pill rt-pill">RT</span>
+                      }
+                      @if (row.rtLevel === 'path_tracing') {
+                        <span class="setting-pill pt-pill">Path Tracing</span>
+                      }
+                      @if (row.frameGenMode !== 'off') {
+                        <span class="setting-pill fg-pill">
+                          FG {{ formatFrameGen(row.frameGenMode) }}
+                        </span>
+                      }
+                    </div>
+                  }
+                </th>
+
+                @for (gpu of selectedGpus(); track gpu.slug) {
+                  @let cell = getCell(row, gpu.slug);
+                  <td
+                    appBenchmarkCell
+                    [cell]="cell"
+                    [leader]="isLeader(row, cell)"
+                    [rowUpscalerMode]="row.upscalerMode"
+                    [gameTitle]="row.gameTitle"
+                    [gpuName]="gpu.name"
+                  ></td>
+                }
+
+                <td class="filler-cell" aria-hidden="true"></td>
+              </tr>
+            }
+          }
+        </tbody>
+      } @else {
+        <tbody aria-label="Hardware specifications">
+          @if (selectedGpus().length === 0) {
+            <tr>
+              <td [attr.colspan]="columnCount()" class="empty-td">
+                <div class="empty-box">
+                  <p>Select GPUs to compare their hardware specifications.</p>
+                  @if (allGpus().length > 0) {
+                    <button
+                      type="button"
+                      class="action-btn primary"
+                      (click)="restoreDefaults.emit()"
+                    >
+                      Load default GPUs
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @else {
+            @for (spec of specRows; track spec.key) {
+              <tr class="data-row spec-row">
+                <th scope="row" class="row-header sticky-left spec-label">
+                  {{ spec.label }}
+                </th>
+                @for (gpu of selectedGpus(); track gpu.slug) {
+                  <td
+                    class="spec-cell tabular-nums"
+                    [class.vendor-value]="spec.key === 'vendor'"
+                    [class.best]="isBestSpec(spec.key, gpu)"
+                    [attr.data-vendor]="vendorKey(gpu.vendor)"
+                  >
+                    {{ spec.getValue(gpu) }}
+                  </td>
+                }
+                <td class="filler-cell" aria-hidden="true"></td>
+              </tr>
+            }
+          }
+        </tbody>
+      }
+    </table>
+  </div>
+  @if (activeTab() === 'benchmarks' && hasUltraQualityFootnote()) {
+    <p class="table-footnote">
+      <span class="footnote-mark" aria-hidden="true">*</span>
+      Ultra Quality (e.g. Intel XeSS) is grouped with Quality for side-by-side comparison.
+    </p>
+  }
+</div>
