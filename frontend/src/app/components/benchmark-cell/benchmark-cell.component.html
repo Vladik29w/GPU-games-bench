@@ -1,0 +1,66 @@
+@if (cell(); as c) {
+  <div class="bench-top">
+    <div class="fps-main tabular-nums">
+      <span class="fps-avg">
+        {{ c.avgFps }}
+        @if (leader()) {
+          <span class="sr-only"> Leader</span>
+        }
+      </span>
+      <span class="fps-unit">FPS</span>
+    </div>
+
+    <span class="meta-right">
+      @if (showTechBadge()) {
+        <span
+          class="tech-badge"
+          [class.is-grouped]="isGroupedUltraQuality()"
+          [attr.data-tech]="techKey()"
+          [attr.title]="techBadgeTooltip()"
+        >
+          {{ techBadgeText() }}@if (isGroupedUltraQuality()) {<sup class="tech-asterisk" aria-label="Ultra Quality">*</sup>}
+        </span>
+      }
+      @if (c.warningFlag) {
+        <span
+          class="warn-badge"
+          [title]="warningTitle()"
+          [attr.aria-label]="warningTitle()"
+        >
+          {{ warningDisplay() }}
+        </span>
+      }
+      @if (proofUrl(); as url) {
+        <a
+          class="proof-link"
+          [href]="url"
+          target="_blank"
+          rel="noopener noreferrer"
+          [title]="proofTooltip()"
+          [attr.aria-label]="proofAriaLabel()"
+        >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="2" y="4" width="20" height="16" rx="4" />
+            <polygon points="10 9 16 12 10 15 10 9" fill="currentColor" stroke="none" />
+          </svg>
+        </a>
+      }
+    </span>
+  </div>
+
+  @if (c.low1Pct !== null) {
+    <div class="fps-low-line tabular-nums">1% Low: {{ c.low1Pct }}</div>
+  }
+} @else {
+  <span class="missing-text">no data (yet)</span>
+}

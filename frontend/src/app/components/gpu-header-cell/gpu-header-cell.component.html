@@ -1,0 +1,30 @@
+<div class="gpu-header-inner">
+  <div class="gpu-card-top">
+    @if (logo(); as logoMeta) {
+      <img
+        class="vendor-logo"
+        [src]="logoMeta.src"
+        [srcset]="logoMeta.srcset"
+        [width]="logoMeta.width"
+        [height]="logoMeta.height"
+        [alt]="gpu().vendor"
+        decoding="async"
+      />
+    } @else {
+      <span class="vendor-dot" aria-hidden="true"></span>
+      <span class="sr-only">{{ gpu().vendor }}</span>
+    }
+    <button
+      type="button"
+      class="remove-gpu-btn"
+      [attr.aria-label]="'Remove ' + gpu().name"
+      (click)="remove.emit(gpu().slug)"
+    >
+      ×
+    </button>
+  </div>
+  <div class="gpu-card-info">
+    <div class="gpu-name">{{ gpu().name }}</div>
+    <div class="gpu-sub tabular-nums">{{ subtitle() }}</div>
+  </div>
+</div>

@@ -1,0 +1,163 @@
+:host {
+  padding: 1rem;
+  border-inline-end: 1px solid var(--border-default);
+  vertical-align: middle;
+}
+
+:host(.leader) {
+  background: var(--leader-bg);
+  box-shadow: inset 3px 0 0 var(--leader-border);
+
+  &:dir(rtl) {
+    box-shadow: inset -3px 0 0 var(--leader-border);
+  }
+}
+
+.bench-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.fps-main {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.375rem;
+}
+
+.fps-avg {
+  font-size: clamp(1.25rem, 0.9rem + 2cqi, 2.25rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+:host(.leader) .fps-avg {
+  color: var(--leader-text);
+}
+
+.fps-unit {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+:host(.leader) .fps-unit {
+  color: rgba(21, 128, 61, 0.8);
+}
+
+.meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: none;
+}
+
+.tech-badge {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+
+  &[data-tech='dlss'] {
+    color: var(--vendor-nvidia-text);
+  }
+
+  &[data-tech='fsr'] {
+    color: var(--vendor-amd-text);
+  }
+
+  &[data-tech='xess'] {
+    color: var(--vendor-intel-text);
+  }
+
+  &.is-grouped {
+    cursor: help;
+  }
+}
+
+.tech-asterisk {
+  margin-inline-start: 1px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 0;
+  vertical-align: super;
+}
+
+.warn-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--warn-text);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1;
+  cursor: help;
+  white-space: nowrap;
+}
+
+.proof-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  border-radius: 4px;
+  color: var(--brand-purple);
+  text-decoration: none;
+  flex: none;
+  transition:
+    color 120ms ease,
+    background-color 120ms ease;
+
+  &:hover {
+    color: var(--brand-blue);
+    background: var(--bg-muted);
+  }
+}
+
+.fps-low-line {
+  margin-block-start: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.missing-text {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+@container compare-table (inline-size <= 48rem) {
+  :host {
+    padding: 0.625rem;
+  }
+
+  .bench-top {
+    gap: 0.25rem;
+  }
+
+  .fps-unit {
+    font-size: 0.6875rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .proof-link {
+    min-inline-size: var(--touch-target-min);
+    min-block-size: var(--touch-target-min);
+  }
+}
+
+@media (forced-colors: active) {
+  :host(.leader) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
