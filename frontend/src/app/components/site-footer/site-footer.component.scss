@@ -1,0 +1,99 @@
+:host {
+  display: block;
+}
+
+.site-footer {
+  inline-size: 100%;
+  margin-block-start: 1.5rem;
+  background: var(--brand-purple-light);
+  color: var(--brand-plum);
+  clip-path: polygon(0 14px, 14px 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.site-footer-inner {
+  inline-size: 100%;
+  max-inline-size: 1440px;
+  margin-inline: auto;
+  padding-block: 0.9rem max(0.9rem, env(safe-area-inset-bottom, 0px));
+  padding-inline: max(1.25rem, env(safe-area-inset-left, 0px))
+    max(1.25rem, env(safe-area-inset-right, 0px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.footer-mark {
+  inline-size: 49px;
+  block-size: 18px;
+  aspect-ratio: 340 / 124;
+  background-color: var(--brand-plum);
+  mask: url('/gpu-logo.svg') no-repeat center / contain;
+  forced-color-adjust: none;
+  flex: none;
+}
+
+.footer-wordmark {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.footer-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.footer-copy {
+  font-size: 0.75rem;
+  opacity: 0.85;
+}
+
+.footer-github-link {
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 6px;
+  color: inherit;
+  opacity: 0.85;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+
+  svg {
+    inline-size: 18px;
+    block-size: 18px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+    background: color-mix(in srgb, var(--brand-plum) 12%, transparent);
+  }
+}
+
+@media (pointer: coarse) {
+  .footer-github-link {
+    inline-size: var(--touch-target-min);
+    block-size: var(--touch-target-min);
+  }
+}
+
+@media (width <= 48em) {
+  .site-footer {
+    clip-path: polygon(0 10px, 10px 0, 100% 0, 100% 100%, 0 100%);
+  }
+
+  .site-footer-inner {
+    padding-inline: max(0.75rem, env(safe-area-inset-left, 0px))
+      max(0.75rem, env(safe-area-inset-right, 0px));
+  }
+}

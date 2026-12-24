@@ -1,0 +1,83 @@
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<header class="site-header">
+  <div class="site-header-inner">
+    <button
+      type="button"
+      class="brand-pill"
+      aria-label="GPU Games Bench — Game Benchmarks"
+      (click)="tabChange.emit('benchmarks')"
+    >
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-wordmark">GPU Games Bench</span>
+    </button>
+
+    <nav class="pill-nav" aria-label="Primary">
+      <ul class="pill-nav-list">
+        <li>
+          <button
+            type="button"
+            class="nav-pill-btn"
+            aria-current="page"
+            (click)="tabChange.emit('benchmarks')"
+          >
+            Compare
+          </button>
+        </li>
+        <li class="desktop-only-nav">
+          <button
+            type="button"
+            class="nav-pill-btn"
+            (click)="gamesClick.emit()"
+          >
+            Games
+          </button>
+        </li>
+        <li class="desktop-only-nav">
+          <button
+            type="button"
+            class="nav-pill-btn muted-nav"
+            aria-disabled="true"
+            title="Coming soon"
+          >
+            Top GPUs
+          </button>
+        </li>
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="icon-btn"
+        aria-label="Add GPU"
+        title="Add GPU to comparison"
+        [disabled]="!canAddGpu()"
+        (click)="searchClick.emit()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        class="icon-btn"
+        aria-label="Share comparison"
+        title="Copy link to this comparison"
+        (click)="shareClick.emit()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="18" cy="5" r="3" />
+          <circle cx="6" cy="12" r="3" />
+          <circle cx="18" cy="19" r="3" />
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+        </svg>
+      </button>
+      @if (shareNotice()) {
+        <span class="share-toast" role="status" aria-live="polite">{{ shareNotice() }}</span>
+      }
+    </div>
+  </div>
+</header>

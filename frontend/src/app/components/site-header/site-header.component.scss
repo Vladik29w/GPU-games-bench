@@ -1,0 +1,182 @@
+:host {
+  display: block;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 40;
+}
+
+.site-header {
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+}
+
+.site-header-inner {
+  inline-size: 100%;
+  max-inline-size: 1440px;
+  margin-inline: auto;
+  padding-block: max(1rem, env(safe-area-inset-top, 0px)) 0.75rem;
+  padding-inline: max(1.25rem, env(safe-area-inset-left, 0px))
+    max(1.25rem, env(safe-area-inset-right, 0px));
+  display: flex;
+  align-items: safe center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.brand-pill {
+  min-block-size: 36px;
+  padding-inline: 0.875rem;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--text-primary);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
+}
+
+.brand-mark {
+  inline-size: 44px;
+  block-size: 16px;
+  aspect-ratio: 340 / 124;
+  background-color: var(--brand-purple-light);
+  mask: url('/gpu-logo.svg') no-repeat center / contain;
+  forced-color-adjust: none;
+  flex: none;
+}
+
+.brand-wordmark {
+  font-family: var(--font-serif);
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.pill-nav {
+  min-block-size: 36px;
+  padding: 0.25rem;
+  border-radius: 9999px;
+  background: var(--bg-pill);
+  display: inline-flex;
+  align-items: center;
+}
+
+.pill-nav-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.nav-pill-btn {
+  position: relative;
+  min-block-size: 28px;
+  padding-inline: 1rem;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &:hover:not([aria-current='page'], [aria-disabled='true']) {
+    color: var(--border-strong);
+  }
+
+  &[aria-current='page'] {
+    background: var(--text-primary);
+    color: #fff;
+  }
+
+  &.muted-nav {
+    color: var(--text-muted);
+    cursor: default;
+  }
+}
+
+.header-actions {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: none;
+}
+
+.icon-btn {
+  min-inline-size: 36px;
+  min-block-size: 36px;
+  padding: 0;
+  border: 1px solid var(--bg-pill);
+  border-radius: 8px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 140ms ease;
+
+  svg {
+    inline-size: 16px;
+    block-size: 16px;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--border-strong);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.share-toast {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  background: var(--text-primary);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  z-index: 50;
+}
+
+@media (pointer: coarse) {
+  .brand-pill,
+  .nav-pill-btn,
+  .icon-btn {
+    min-block-size: var(--touch-target-min);
+    min-inline-size: var(--touch-target-min);
+  }
+}
+
+@media (forced-colors: active) {
+  .nav-pill-btn[aria-current='page'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+@media (width <= 48em) {
+  .site-header-inner {
+    padding-inline: max(0.75rem, env(safe-area-inset-left, 0px))
+      max(0.75rem, env(safe-area-inset-right, 0px));
+  }
+
+  .brand-pill {
+    padding-inline: 0.65rem;
+  }
+
+  .brand-wordmark,
+  .desktop-only-nav {
+    display: none;
+  }
+}
