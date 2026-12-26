@@ -1,0 +1,44 @@
+using GpuGamesBench.Cli;
+using GpuGamesBench.Cli.Commands;
+using GpuGamesBench.Cli.Services;
+
+if (args.Length == 0 || args[0] is "--help" or "-h" or "help")
+{
+    ConsoleOutput.PrintHelp();
+    return 0;
+}
+
+var command = args[0].ToLowerInvariant();
+var opts = CliOptionParser.Parse(args[1..]);
+
+if (opts.ContainsKey("help") || opts.ContainsKey("h"))
+{
+    ConsoleOutput.PrintHelp();
+    return 0;
+}
+
+try
+{
+    var config = CliConfig.Load();
+    using var httpClient = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+
+    var api = new BackendApiClient(httpClient, config.Api);
+    var youtube = new YouTubeService(httpClient, config.YouTube);
+    var gemini = new GeminiClient(httpClient, config.Gemini);
+    var rejectedStore = RejectedVideoStore.Load(config.RejectedCachePath);
+    var pipeline = new VideoProcessingPipeline(config.Gemini, api, youtube, gemini, rejectedStore);
+
+    return command switch
+    {
+        "parse" => await new ParseCommand(pipeline).ExecuteAsync(opts),
+        "batch" => await new BatchCommand(pipeline).ExecuteAsync(opts),
+        "batch-collect" => await new BatchCommand(pipeline).ExecuteCollectAsync(opts),
+        "search" => await new SearchCommand(pipeline, youtube).ExecuteAsync(opts),
+        "delete" => await new DeleteCommand(api).ExecuteAsync(opts),
+        _ => ConsoleOutput.Fail($"Unknown command '{command}'. Run with --help.")
+    };
+}
+catch (Exception ex)
+{
+    return ConsoleOutput.Fail(ex.Message);
+}
