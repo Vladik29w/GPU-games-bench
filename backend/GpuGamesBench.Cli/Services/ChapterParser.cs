@@ -24,6 +24,12 @@ public static partial class ChapterParser
     [GeneratedRegex(@"^\s*(.+?)\s*[-–—|]\s*[\[\(]?((?:\d{1,2}:)?\d{1,2}:\d{2})[\]\)]?(?:\s*[-–—|]\s*https?://\S+)?\s*$")]
     private static partial Regex TrailingTimestampRegex();
 
+    [GeneratedRegex(@"^\s*(.+?)\s+[\[\(]?((?:\d{1,2}:)?\d{1,2}:\d{2})[\]\)]?(?:\s*[-–—|]\s*https?://\S+)?\s*$")]
+    private static partial Regex TrailingSpaceTimestampRegex();
+
+    [GeneratedRegex(@"\b(?:at|from|to|until|between|around|before|after|and|or|of|by|on|in|for|with|timestamp|timecode|starts?|ends?)\s*$", RegexOptions.IgnoreCase)]
+    private static partial Regex TrailingProsePrepositionRegex();
+
     public static int ParseIsoDuration(string? isoDuration)
     {
         if (string.IsNullOrWhiteSpace(isoDuration)) return 0;
@@ -72,27 +78,60 @@ public static partial class ChapterParser
         for (var i = 0; i < ordered.Count; i++)
         {
             var (startSec, title) = ordered[i];
-            if (NonGameplayRegex().IsMatch(title)) continue;
-            if (UnsupportedResolutionRegex().IsMatch(title)) continue;
-
             var realEnd = i + 1 < ordered.Count
                 ? ordered[i + 1].StartSec
                 : (videoDurationSec > 0 ? videoDurationSec : startSec + effectiveTail + EndBufferSec);
 
-            if (videoDurationSec > 0) realEnd = Math.Min(realEnd, videoDurationSec);
-            if (realEnd <= startSec) continue;
-
-            var chapterLength = realEnd - startSec;
-            var windowEnd = chapterLength > EndBufferSec + 1 ? realEnd - EndBufferSec : realEnd;
-            var windowStart = Math.Max(startSec, windowEnd - effectiveTail);
-
-            if (windowEnd > windowStart)
+            var built = BuildTailChapter(startSec, realEnd, title, videoDurationSec, effectiveTail);
+            if (built is not null)
             {
-                chapters.Add(new VideoChapter(title, windowStart, windowEnd));
+                chapters.Add(built);
             }
         }
 
         return chapters;
+    }
+
+    public static IReadOnlyList<VideoChapter> FromRanges(
+        IEnumerable<(int StartSec, int EndSec, string Title)> ranges,
+        int videoDurationSec = 0,
+        int tailWindowSec = TailWindowSec)
+    {
+        var effectiveTail = Math.Max(1, tailWindowSec);
+        var chapters = new List<VideoChapter>();
+
+        foreach (var (startSec, endSec, title) in ranges.OrderBy(r => r.StartSec))
+        {
+            var built = BuildTailChapter(startSec, endSec, title, videoDurationSec, effectiveTail);
+            if (built is not null)
+            {
+                chapters.Add(built);
+            }
+        }
+
+        return chapters;
+    }
+
+    private static VideoChapter? BuildTailChapter(
+        int startSec,
+        int realEnd,
+        string title,
+        int videoDurationSec,
+        int effectiveTail)
+    {
+        if (NonGameplayRegex().IsMatch(title)) return null;
+        if (UnsupportedResolutionRegex().IsMatch(title)) return null;
+
+        if (videoDurationSec > 0) realEnd = Math.Min(realEnd, videoDurationSec);
+        if (realEnd <= startSec) return null;
+
+        var chapterLength = realEnd - startSec;
+        var windowEnd = chapterLength > EndBufferSec + 1 ? realEnd - EndBufferSec : realEnd;
+        var windowStart = Math.Max(startSec, windowEnd - effectiveTail);
+
+        return windowEnd > windowStart
+            ? new VideoChapter(title, windowStart, windowEnd, startSec, realEnd)
+            : null;
     }
 
     private static bool TryParseLine(string line, out int startSec, out string title)
@@ -111,9 +150,28 @@ public static partial class ChapterParser
         else
         {
             var trailing = TrailingTimestampRegex().Match(line);
-            if (!trailing.Success) return false;
-            title = trailing.Groups[1].Value;
-            timestamp = trailing.Groups[2].Value;
+            if (trailing.Success)
+            {
+                title = trailing.Groups[1].Value;
+                timestamp = trailing.Groups[2].Value;
+            }
+            else
+            {
+                var trailingSpace = TrailingSpaceTimestampRegex().Match(line);
+                if (!trailingSpace.Success) return false;
+
+                var candidateTitle = trailingSpace.Groups[1].Value.Trim();
+                if (candidateTitle.Length is 0 or > 80 ||
+                    candidateTitle.Contains(". ", StringComparison.Ordinal) ||
+                    candidateTitle.Contains(", ", StringComparison.Ordinal) ||
+                    TrailingProsePrepositionRegex().IsMatch(candidateTitle))
+                {
+                    return false;
+                }
+
+                title = candidateTitle;
+                timestamp = trailingSpace.Groups[2].Value;
+            }
         }
 
         title = title.Trim().Trim('-', '–', '—', '|', ':').Trim();

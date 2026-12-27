@@ -8,7 +8,7 @@ using GpuGamesBench.Contracts;
 
 namespace GpuGamesBench.Cli.Services;
 
-public sealed partial class GeminiClient(HttpClient httpClient, GeminiOptions options)
+public sealed partial class GeminiClient(HttpClient httpClient, GeminiOptions options) : IBenchmarkAnalyzer
 {
     private const string GeminiApiBase = "https://generativelanguage.googleapis.com/v1beta";
     private const int MaxRetries = 2;
@@ -21,6 +21,11 @@ public sealed partial class GeminiClient(HttpClient httpClient, GeminiOptions op
     private DateTimeOffset? _lastRequestAt;
     private GeminiUsageStats _sessionUsage = GeminiUsageStats.Empty;
 
+    public string ProviderName => "Gemini";
+    public string ModelName => options.Model;
+    public int TailWindowSec => options.TailWindowSec;
+    public bool AllowFullVideoFallback => options.AllowFullVideoFallback;
+    public int MaxFullVideoDurationSec => options.MaxFullVideoDurationSec;
     public GeminiUsageStats SessionUsage => _sessionUsage;
 
     public void ResetSessionUsage() => _sessionUsage = GeminiUsageStats.Empty;
@@ -718,45 +723,8 @@ public sealed partial class GeminiClient(HttpClient httpClient, GeminiOptions op
         }
     }
 
-    private static string BuildSystemPrompt(IReadOnlyList<GpuDto> gpus, IReadOnlyList<GameDto> games)
-    {
-        var sb = new StringBuilder();
-        sb.AppendLine("""
-            Strict PC desktop GPU benchmark extractor. Output JSON only matching schema.
-            Rules:
-            1. Read avg_fps & low_1pct directly from overlay (Afterburner/RTSS/MangoHud/PresentMon) or bar chart.
-            2. Never estimate low_1pct from live FPS; if missing, set null.
-            3. Multi-GPU videos: output runs for all desktop GPUs shown.
-            4. Ignore menus, loading, cutscenes, 30fps-locked UI (set scene_type accurately).
-            5. Reject laptop/mobile GPUs; set is_valid_benchmark=false if no real desktop benchmark.
-            6. Extract test_cpu if visible; set is_cpu_bottlenecked=true if clearly CPU-limited.
-            7. timestamp_sec = absolute seconds from start of full video.
-            8. warning_flag (<=48 chars) only for caveats like 'vram_limit' or 'preset_mismatch', else null.
-            9. Standard 16:9 1080p/1440p/4k only. Never map 8K/720p/900p/5K/6K/ultrawide (21:9, 32:9); omit unsupported runs.
-            10. DLAA or native-res AA -> upscaler_tech="native", upscaler_mode="native".
-            11. Map Frame Gen accurately to off/2x/3x/4x/6x (never map 6x to 4x).
-            12. Multi-clip request: at most 1 stabilized run per GPU per valid clip (prefer latest clear gameplay/chart frame).
-            13. Preset mapping: map top presets (Extreme/Max/Insane/Nightmare) to "max" (Cyberpunk 2077 RT Overdrive -> "ultra" with rt_level="path_tracing"). If only 1-2 minor VRAM tweaks differ from the base preset (e.g. "Extreme / Ultra Textures", "Extreme / High Textures & Geometry"), keep preset="max" and set a short warning_flag (e.g. "textures_ultra", "tex_geom_high") instead of "custom". Use "custom" only for heavily mixed settings.
-            14. Map XeSS UQ -> upscaler_mode="ultra_quality" and UQP/UP -> "ultra_performance".
-            15. Omit runs with an artificial FPS cap / FPS lock (e.g., "60 FPS Lock", "70 FPS Lock", "FPS Cap") so uncapped GPU performance is not polluted.
-
-            GPU SLUGS (exact):
-            """);
-
-        foreach (var gpu in gpus)
-        {
-            var mem = gpu.MemoryType.HasValue ? $" {gpu.MemoryType.Value.ToWire()}" : "";
-            sb.AppendLine($"- {gpu.Slug} ({gpu.Vendor.ToWire()} {gpu.Name}, {gpu.VramGb}GB{mem})");
-        }
-
-        sb.AppendLine("\nGAME SLUGS (reuse if matching, else kebab-case):");
-        foreach (var game in games)
-        {
-            sb.AppendLine($"- {game.Slug} | {game.Title}");
-        }
-
-        return sb.ToString();
-    }
+    private static string BuildSystemPrompt(IReadOnlyList<GpuDto> gpus, IReadOnlyList<GameDto> games) =>
+        BenchmarkPromptBuilder.BuildSystemPrompt(gpus, games, isFrameMode: false);
 
     private string BuildUserPrompt(YouTubeVideoMetadata video, string? gpuHint, IReadOnlyList<VideoChapter>? chaptersChunk)
     {
@@ -821,7 +789,7 @@ public sealed partial class GeminiClient(HttpClient httpClient, GeminiOptions op
                         game_release_year = new { type = "INTEGER", nullable = true },
                         resolution = new { type = "STRING", @enum = new[] { "1080p", "1440p", "4k" } },
                         preset = new { type = "STRING", @enum = new[] { "low", "medium", "high", "ultra", "max", "custom" } },
-                        upscaler_tech = new { type = "STRING", @enum = new[] { "native", "dlss", "fsr", "xess" } },
+                        upscaler_tech = new { type = "STRING", @enum = new[] { "native", "dlss", "fsr", "xess", "tsr" } },
                         upscaler_mode = new { type = "STRING", @enum = new[] { "native", "ultra_quality", "quality", "balanced", "performance", "ultra_performance" } },
                         frame_gen_mode = new { type = "STRING", @enum = new[] { "off", "2x", "3x", "4x", "6x" } },
                         rt_level = new { type = "STRING", @enum = new[] { "off", "rt", "path_tracing" } },

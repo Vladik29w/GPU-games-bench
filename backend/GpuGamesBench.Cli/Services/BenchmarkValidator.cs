@@ -10,6 +10,21 @@ public static partial class BenchmarkValidator
 {
     private const int MinFps = 1;
     private const int MaxFps = 2000;
+    private const double StaleOverlayMaxRatio = 1.55;
+    private const int StaleOverlayMinAbsDiff = 20;
+
+    public static bool IsStaleOverlayCounter(int avgFps, int? liveFps, string? sourceType)
+    {
+        if (!string.Equals(sourceType?.Trim(), "overlay", StringComparison.OrdinalIgnoreCase)) return false;
+        if (!liveFps.HasValue || liveFps.Value is < MinFps or > MaxFps || avgFps is < MinFps or > MaxFps) return false;
+
+        var high = Math.Max(avgFps, liveFps.Value);
+        var low = Math.Min(avgFps, liveFps.Value);
+        var absDiff = high - low;
+        var ratio = (double)high / low;
+
+        return ratio >= StaleOverlayMaxRatio && absDiff >= StaleOverlayMinAbsDiff;
+    }
 
     [GeneratedRegex(@"\b(laptop|mobile|max-q|maxq|max-p|notebook)\b", RegexOptions.IgnoreCase)]
     private static partial Regex LaptopRegex();
@@ -63,6 +78,12 @@ public static partial class BenchmarkValidator
     {
         var label = $"{run.GpuSlug ?? "?"} / {run.GameTitle ?? run.GameSlug ?? "?"}";
 
+        if (run.IsMenuOrSettingsVisible == true)
+        {
+            warnings.Add($"Dropped ({label}): menu/settings screen visible.");
+            return null;
+        }
+
         if (run.SceneType?.Trim().ToLowerInvariant() is not ("gameplay" or "chart"))
         {
             warnings.Add($"Dropped ({label}): non-gameplay scene '{run.SceneType}'.");
@@ -78,6 +99,12 @@ public static partial class BenchmarkValidator
         if (run.AvgFps is < MinFps or > MaxFps || (run.Low1Pct.HasValue && (run.Low1Pct < MinFps || run.Low1Pct > run.AvgFps)))
         {
             warnings.Add($"Dropped ({label}): invalid FPS ({run.AvgFps} avg / {run.Low1Pct} 1% low).");
+            return null;
+        }
+
+        if (IsStaleOverlayCounter(run.AvgFps, run.LiveFps, run.SourceType))
+        {
+            warnings.Add($"Dropped ({label}): stale/polluted overlay counter (avg_fps={run.AvgFps} vs live_fps={run.LiveFps}).");
             return null;
         }
 

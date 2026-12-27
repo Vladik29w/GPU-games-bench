@@ -86,8 +86,10 @@ public sealed partial class YouTubeService(HttpClient httpClient, YouTubeOptions
                     Index: idx
                 );
             })
-            .OrderByDescending(x => x.Rank)
-            .ThenBy(x => x.Index)
+            // Temporarily disabled whitelist ranking for raw YouTube search test:
+            // .OrderByDescending(x => x.Rank)
+            // .ThenBy(x => x.Index)
+            .OrderBy(x => x.Index)
             .Select(x => x.Result)
             .DistinctBy(x => x.VideoId, StringComparer.Ordinal)
             .Take(clampedLimit)

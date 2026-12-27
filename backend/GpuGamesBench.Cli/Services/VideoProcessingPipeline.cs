@@ -14,6 +14,11 @@ public sealed record CatalogSnapshot(IReadOnlyList<GpuDto> Gpus, IReadOnlyList<G
 
 public sealed record VideoProcessOptions(bool Force, bool DryRun, bool AllowFullVideo)
 {
+    public static VideoProcessOptions FromCli(Dictionary<string, string?> opts, IBenchmarkAnalyzer analyzer) => new(
+        Force: opts.ContainsKey("force"),
+        DryRun: opts.ContainsKey("dry-run"),
+        AllowFullVideo: analyzer.AllowFullVideoFallback || opts.ContainsKey("allow-full-video"));
+
     public static VideoProcessOptions FromCli(Dictionary<string, string?> opts, GeminiOptions geminiOptions) => new(
         Force: opts.ContainsKey("force"),
         DryRun: opts.ContainsKey("dry-run"),
@@ -23,14 +28,16 @@ public sealed record VideoProcessOptions(bool Force, bool DryRun, bool AllowFull
 public sealed record PreparedVideo(YouTubeVideoMetadata Metadata, IReadOnlyList<VideoChapter> Chapters);
 
 public sealed class VideoProcessingPipeline(
-    GeminiOptions geminiOptions,
+    IBenchmarkAnalyzer analyzer,
     BackendApiClient api,
     YouTubeService youtube,
-    GeminiClient gemini,
-    RejectedVideoStore rejectedStore)
+    RejectedVideoStore rejectedStore,
+    GeminiClient? geminiBatchClient = null,
+    GeminiOptions? geminiOptions = null)
 {
-    public GeminiOptions GeminiOptions => geminiOptions;
-    public GeminiClient Gemini => gemini;
+    public IBenchmarkAnalyzer Analyzer => analyzer;
+    public GeminiClient? Gemini => geminiBatchClient;
+    public GeminiOptions? GeminiOptions => geminiOptions;
 
     public async Task<CatalogSnapshot> LoadCatalogAsync(CancellationToken ct = default)
     {
@@ -59,14 +66,14 @@ public sealed class VideoProcessingPipeline(
         }
 
         var meta = await youtube.GetVideoMetadataAsync(videoId, ct);
-        var chapters = ChapterParser.Parse(meta.Description, meta.DurationSec, geminiOptions.TailWindowSec);
+        var chapters = ChapterParser.Parse(meta.Description, meta.DurationSec, analyzer.TailWindowSec);
 
         if (logMetadataSummary)
         {
             Console.WriteLine($"  {meta.Title} ({meta.ChannelName}, {meta.PublishedAt:yyyy-MM-dd}, {chapters.Count} chapter(s), {meta.DurationSec}s)");
         }
 
-        if (!CanAnalyzeChapters(meta, chapters.Count, options.AllowFullVideo, geminiOptions.MaxFullVideoDurationSec, out var skipReason))
+        if (!CanAnalyzeChapters(meta, chapters.Count, options.AllowFullVideo, analyzer.MaxFullVideoDurationSec, out var skipReason))
         {
             Console.WriteLine($"  Skipped '{videoId}': {skipReason}");
             return null;
@@ -88,7 +95,7 @@ public sealed class VideoProcessingPipeline(
             return VideoProcessOutcome.Skipped;
         }
 
-        var extraction = await gemini.AnalyzeVideoAsync(prepared.Metadata, prepared.Chapters, catalog.Gpus, catalog.Games, gpuHint, ct);
+        var extraction = await analyzer.AnalyzeVideoAsync(prepared.Metadata, prepared.Chapters, catalog.Gpus, catalog.Games, gpuHint, ct);
         if (extraction.Usage is { HasTokens: true } usage)
         {
             Console.WriteLine($"  Video usage: {ConsoleOutput.FormatUsage(usage, includeFinishReason: false)}");

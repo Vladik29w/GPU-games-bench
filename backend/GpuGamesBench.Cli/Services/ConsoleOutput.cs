@@ -29,8 +29,12 @@ public static class ConsoleOutput
             ? $" | finish={usage.FinishReason}"
             : "";
 
+        var cachedPart = usage.ImageTokens > 0
+            ? $"cached={usage.CachedTokens.ToString("N0", CultureInfo.InvariantCulture)}, img={usage.ImageTokens.ToString("N0", CultureInfo.InvariantCulture)}"
+            : $"cached={usage.CachedTokens.ToString("N0", CultureInfo.InvariantCulture)}";
+
         return $"{reqPart}in={usage.PromptTokens.ToString("N0", CultureInfo.InvariantCulture)} " +
-               $"(cached={usage.CachedTokens.ToString("N0", CultureInfo.InvariantCulture)}) " +
+               $"({cachedPart}) " +
                $"out={usage.CandidatesTokens.ToString("N0", CultureInfo.InvariantCulture)} " +
                $"think={usage.ThoughtTokens.ToString("N0", CultureInfo.InvariantCulture)} " +
                $"total={total.ToString("N0", CultureInfo.InvariantCulture)}{finishPart}";
@@ -64,10 +68,10 @@ public static class ConsoleOutput
 GPU Games Bench CLI Parser
 
 Usage:
-  parse          --url <youtube-url-or-id> [--gpu <gpu-slug>] [--allow-full-video] [--force] [--dry-run]
-  batch          --file <urls.txt|urls.csv> [--mode sync|api] [--out <manifest.json>] [--wait] [--allow-full-video] [--force] [--dry-run]
+  parse          --url <youtube-url-or-id> [--gpu <gpu-slug>] [--provider azure|gemini] [--keep-frames] [--allow-full-video] [--force] [--dry-run]
+  batch          --file <urls.txt|urls.csv> [--mode sync|api] [--provider azure|gemini] [--keep-frames] [--out <manifest.json>] [--wait] [--allow-full-video] [--force] [--dry-run]
   batch-collect  --job <manifest.json> [--wait] [--dry-run]
-  search         --game "<game>" --gpu <gpu-slug> [--limit <n>] [--include-untrusted] [--allow-full-video] [--force] [--dry-run]
+  search         --game "<game>" --gpu <gpu-slug> [--limit <n>] [--provider azure|gemini] [--keep-frames] [--include-untrusted] [--allow-full-video] [--force] [--dry-run]
   delete         --youtube-id <id>
 
 Batch file format (one entry per line, # comments allowed):
@@ -75,8 +79,12 @@ Batch file format (one entry per line, # comments allowed):
   https://youtu.be/VIDEO_ID
 
 Local secrets: put API keys in appsettings.Local.json (gitignored) or env vars.
-Env vars: GEMINI_API_KEY, YOUTUBE_API_KEY, BENCH_ADMIN_SECRET, BENCH_REJECTED_CACHE, Api__BaseUrl,
-          Gemini__Model, Gemini__ThinkingLevel, Gemini__MaxOutputTokens, Gemini__ClipsPerRequest,
+Env vars: BENCH_PROVIDER (AzureOpenAI|Gemini), YOUTUBE_API_KEY, BENCH_ADMIN_SECRET, BENCH_REJECTED_CACHE, Api__BaseUrl,
+          AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_API_KEY, AZURE_OPENAI_DEPLOYMENT,
+          AzureOpenAI__ReasoningEffort, AzureOpenAI__ImageDetail, AzureOpenAI__MaxOutputTokens, AzureOpenAI__ClipsPerRequest,
+          YTDLP_PATH, FFMPEG_PATH, YTDLP_COOKIES_FROM_BROWSER,
+          Frames__FramesPerChapter, Frames__FrameIntervalSec, Frames__MaxFrameHeight, Frames__JpegQuality, Frames__KeepTempFrames,
+          GEMINI_API_KEY, Gemini__Model, Gemini__ThinkingLevel, Gemini__MaxOutputTokens, Gemini__ClipsPerRequest,
           Gemini__TailWindowSec, Gemini__VideoFps, Gemini__AllowFullVideoFallback,
           Gemini__MaxFullVideoDurationSec, Gemini__MaxDescriptionChars, Gemini__RequestsPerMinute
 """);
