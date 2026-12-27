@@ -34,16 +34,29 @@ public sealed class BatchCommand(VideoProcessingPipeline pipeline)
             return ConsoleOutput.Fail($"No valid YouTube URLs found in '{filePath}'.");
         }
 
-        var processOptions = VideoProcessOptions.FromCli(opts, pipeline.GeminiOptions);
+        var processOptions = VideoProcessOptions.FromCli(opts, pipeline.Analyzer);
         var catalog = await pipeline.LoadCatalogAsync(ct);
 
-        return mode == "api"
-            ? await SubmitApiBatchAsync(listResult.Entries, opts.GetValueOrDefault("out"), opts.ContainsKey("wait"), processOptions, catalog, ct)
-            : await RunSyncBatchAsync(listResult.Entries, processOptions, catalog, ct);
+        if (mode == "api")
+        {
+            if (pipeline.Gemini is null || pipeline.GeminiOptions is null)
+            {
+                return ConsoleOutput.Fail("Option '--mode api' (async Batch API) is only supported with '--provider gemini'. Use '--mode sync' for Azure OpenAI.");
+            }
+
+            return await SubmitApiBatchAsync(listResult.Entries, opts.GetValueOrDefault("out"), opts.ContainsKey("wait"), processOptions, catalog, ct);
+        }
+
+        return await RunSyncBatchAsync(listResult.Entries, processOptions, catalog, ct);
     }
 
     public async Task<int> ExecuteCollectAsync(Dictionary<string, string?> opts, CancellationToken ct = default)
     {
+        if (pipeline.Gemini is null || pipeline.GeminiOptions is null)
+        {
+            return ConsoleOutput.Fail("Command 'batch-collect' requires a Gemini API client (pass '--provider gemini').");
+        }
+
         var jobFile = opts.GetValueOrDefault("job");
         if (string.IsNullOrWhiteSpace(jobFile) || !File.Exists(jobFile))
         {
@@ -64,9 +77,8 @@ public sealed class BatchCommand(VideoProcessingPipeline pipeline)
         CatalogSnapshot catalog,
         CancellationToken ct)
     {
-        var geminiOpts = pipeline.GeminiOptions;
-        var fpsText = geminiOpts.VideoFps.ToString("0.##", CultureInfo.InvariantCulture);
-        Console.WriteLine($"Batch processing {entries.Count} video(s) in sync mode (model={geminiOpts.Model}, tail={geminiOpts.TailWindowSec}s, fps={fpsText}, maxOut={geminiOpts.MaxOutputTokens})...");
+        var analyzer = pipeline.Analyzer;
+        Console.WriteLine($"Batch processing {entries.Count} video(s) in sync mode (provider={analyzer.ProviderName}, model={analyzer.ModelName}, tail={analyzer.TailWindowSec}s)...");
 
         int ingested = 0, skipped = 0, rejected = 0, failed = 0;
 
@@ -103,7 +115,7 @@ public sealed class BatchCommand(VideoProcessingPipeline pipeline)
         }
         finally
         {
-            ConsoleOutput.PrintSessionSummary(geminiOpts.Model, pipeline.Gemini.SessionUsage, isBatch: false);
+            ConsoleOutput.PrintSessionSummary(analyzer.ModelName, analyzer.SessionUsage, isBatch: false);
         }
 
         Console.WriteLine($"\nBatch done: {ingested} ingested, {skipped} skipped, {rejected} rejected, {failed} failed (of {entries.Count}).");
@@ -118,7 +130,8 @@ public sealed class BatchCommand(VideoProcessingPipeline pipeline)
         CatalogSnapshot catalog,
         CancellationToken ct)
     {
-        var geminiOpts = pipeline.GeminiOptions;
+        var geminiOpts = pipeline.GeminiOptions!;
+        var gemini = pipeline.Gemini!;
         var videos = new List<BatchManifestVideo>();
         var manifestRequests = new List<BatchManifestRequest>();
         var batchItems = new List<GeminiBatchItem>();
@@ -140,13 +153,13 @@ public sealed class BatchCommand(VideoProcessingPipeline pipeline)
 
             var chunks = prepared.Chapters.Count == 0
                 ? [Array.Empty<VideoChapter>()]
-                : pipeline.Gemini.ChunkChapters(prepared.Chapters);
+                : gemini.ChunkChapters(prepared.Chapters);
 
             for (var i = 0; i < chunks.Count; i++)
             {
                 var chunk = chunks[i];
                 var key = $"{meta.VideoId}__c{i}";
-                var reqObj = pipeline.Gemini.BuildBatchRequestObject(meta, chunk.Count == 0 ? null : chunk, catalog.Gpus, catalog.Games, entry.GpuHintSlug);
+                var reqObj = gemini.BuildBatchRequestObject(meta, chunk.Count == 0 ? null : chunk, catalog.Gpus, catalog.Games, entry.GpuHintSlug);
                 batchItems.Add(new GeminiBatchItem(key, reqObj));
                 manifestRequests.Add(new BatchManifestRequest(key, meta.VideoId, chunk.ToList()));
             }
@@ -169,7 +182,7 @@ public sealed class BatchCommand(VideoProcessingPipeline pipeline)
         }
 
         var displayName = $"gpu-bench-{DateTimeOffset.UtcNow:yyyyMMdd-HHmmss}";
-        var batchName = await pipeline.Gemini.SubmitBatchJobAsync(displayName, batchItems, ct);
+        var batchName = await gemini.SubmitBatchJobAsync(displayName, batchItems, ct);
         var manifestPath = string.IsNullOrWhiteSpace(outPath)
             ? Path.Combine(Directory.GetCurrentDirectory(), $"{displayName}.json")
             : outPath.Trim();
@@ -192,7 +205,7 @@ public sealed class BatchCommand(VideoProcessingPipeline pipeline)
     private async Task<int> CollectManifestAsync(BatchJobManifest manifest, bool dryRun, bool wait, CancellationToken ct)
     {
         var expectedKeys = manifest.Requests.Select(r => r.Key).ToList();
-        var pollInterval = TimeSpan.FromSeconds(Math.Max(5, pipeline.GeminiOptions.BatchPollIntervalSeconds));
+        var pollInterval = TimeSpan.FromSeconds(Math.Max(5, pipeline.GeminiOptions!.BatchPollIntervalSeconds));
 
         var status = await PollBatchStatusAsync(manifest.BatchName, expectedKeys, wait, pollInterval, ct);
         if (!status.Done)
@@ -260,7 +273,7 @@ public sealed class BatchCommand(VideoProcessingPipeline pipeline)
     {
         while (true)
         {
-            var status = await pipeline.Gemini.GetBatchJobAsync(batchName, expectedKeys, ct);
+            var status = await pipeline.Gemini!.GetBatchJobAsync(batchName, expectedKeys, ct);
             Console.WriteLine($"Batch '{status.Name}' state: {status.State}");
 
             if (status.Done || !wait) return status;

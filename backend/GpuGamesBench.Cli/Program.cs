@@ -20,13 +20,43 @@ if (opts.ContainsKey("help") || opts.ContainsKey("h"))
 try
 {
     var config = CliConfig.Load();
+    if (opts.GetValueOrDefault("provider") is { Length: > 0 } cliProvider)
+    {
+        config.Provider = cliProvider.Trim();
+    }
+
+    if (opts.ContainsKey("keep-frames"))
+    {
+        config.Frames.KeepTempFrames = true;
+    }
+
     using var httpClient = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
 
     var api = new BackendApiClient(httpClient, config.Api);
     var youtube = new YouTubeService(httpClient, config.YouTube);
     var gemini = new GeminiClient(httpClient, config.Gemini);
     var rejectedStore = RejectedVideoStore.Load(config.RejectedCachePath);
-    var pipeline = new VideoProcessingPipeline(config.Gemini, api, youtube, gemini, rejectedStore);
+
+    var providerKey = config.Provider.Trim().ToLowerInvariant();
+    IBenchmarkAnalyzer analyzer = providerKey switch
+    {
+        "azure" or "azureopenai" or "azure-openai" or "openai" =>
+            new AzureFrameBenchmarkAnalyzer(
+                new VideoFrameExtractor(config.Frames),
+                new AzureOpenAiClient(httpClient, config.AzureOpenAI)),
+        "gemini" => gemini,
+        _ => throw new InvalidOperationException(
+            $"Unknown provider '{config.Provider}'. Expected 'AzureOpenAI' (or 'azure') or 'Gemini'.")
+    };
+
+    var useGeminiBatch = providerKey == "gemini" || command == "batch-collect";
+    var pipeline = new VideoProcessingPipeline(
+        analyzer,
+        api,
+        youtube,
+        rejectedStore,
+        geminiBatchClient: useGeminiBatch ? gemini : null,
+        geminiOptions: useGeminiBatch ? config.Gemini : null);
 
     return command switch
     {

@@ -17,7 +17,7 @@ public sealed class SearchCommand(VideoProcessingPipeline pipeline, YouTubeServi
             ? Math.Clamp(parsedLimit, 1, 25)
             : 3;
         var includeUntrusted = opts.ContainsKey("include-untrusted");
-        var processOptions = VideoProcessOptions.FromCli(opts, pipeline.GeminiOptions);
+        var processOptions = VideoProcessOptions.FromCli(opts, pipeline.Analyzer);
 
         var catalog = await pipeline.LoadCatalogAsync(ct);
         var gpu = catalog.Gpus.FirstOrDefault(g => g.Slug.Equals(gpuSlug.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -38,11 +38,12 @@ public sealed class SearchCommand(VideoProcessingPipeline pipeline, YouTubeServi
         {
             foreach (var v in videos)
             {
-                if (!includeUntrusted && !v.IsWhitelistedChannel)
-                {
-                    Console.WriteLine($"\n=== Skipping {v.VideoId} ({v.ChannelName}) — not in whitelist (pass --include-untrusted to process) ===");
-                    continue;
-                }
+                // Temporarily disabled for raw YouTube search test:
+                // if (!includeUntrusted && !v.IsWhitelistedChannel)
+                // {
+                //     Console.WriteLine($"\n=== Skipping {v.VideoId} ({v.ChannelName}) — not in whitelist (pass --include-untrusted to process) ===");
+                //     continue;
+                // }
 
                 Console.WriteLine($"\n=== Processing {v.VideoId} ({v.ChannelName}) ===");
                 await pipeline.ProcessVideoAsync(v.VideoId, gpu.Slug, processOptions, catalog, ct);
@@ -50,7 +51,7 @@ public sealed class SearchCommand(VideoProcessingPipeline pipeline, YouTubeServi
         }
         finally
         {
-            ConsoleOutput.PrintSessionSummary(pipeline.GeminiOptions.Model, pipeline.Gemini.SessionUsage, isBatch: false);
+            ConsoleOutput.PrintSessionSummary(pipeline.Analyzer.ModelName, pipeline.Analyzer.SessionUsage, isBatch: false);
         }
 
         return 0;

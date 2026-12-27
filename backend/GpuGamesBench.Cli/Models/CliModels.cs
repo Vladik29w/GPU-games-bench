@@ -18,7 +18,16 @@ public sealed record YouTubeSearchResult(
     DateOnly PublishedAt,
     bool IsWhitelistedChannel);
 
-public sealed record VideoChapter(string Title, int StartSec, int EndSec);
+public sealed record VideoChapter(
+    string Title,
+    int StartSec,
+    int EndSec,
+    int FullStartSec = -1,
+    int FullEndSec = -1)
+{
+    public int EffectiveFullStartSec => FullStartSec >= 0 ? FullStartSec : StartSec;
+    public int EffectiveFullEndSec => FullEndSec >= 0 ? FullEndSec : EndSec;
+}
 
 public sealed record GeminiUsageStats(
     int PromptTokens = 0,
@@ -28,13 +37,15 @@ public sealed record GeminiUsageStats(
     int ToolUsePromptTokens = 0,
     int TotalTokens = 0,
     string? FinishReason = null,
-    int RequestCount = 0)
+    int RequestCount = 0,
+    int ImageTokens = 0)
 {
     public static GeminiUsageStats Empty { get; } = new();
 
     public int UncachedInputTokens => Math.Max(0, PromptTokens - CachedTokens);
 
     // Some Gemini endpoints already include thoughtsTokenCount inside candidatesTokenCount;
+    // OpenAI Responses API also includes reasoning_tokens inside output_tokens;
     // detect that via totalTokenCount to avoid double-counting.
     public int BillableOutputTokens =>
         TotalTokens > 0 && PromptTokens + ToolUsePromptTokens + CandidatesTokens == TotalTokens
@@ -55,7 +66,8 @@ public sealed record GeminiUsageStats(
                 ToolUsePromptTokens + other.ToolUsePromptTokens,
                 TotalTokens + other.TotalTokens,
                 other.FinishReason ?? FinishReason,
-                RequestCount + other.RequestCount);
+                RequestCount + other.RequestCount,
+                ImageTokens + other.ImageTokens);
 }
 
 public sealed record GeminiExtractionDto
@@ -81,7 +93,9 @@ public sealed record GeminiBenchmarkRunDto
     [JsonPropertyName("rt_level")] public string? RtLevel { get; init; }
     [JsonPropertyName("avg_fps")] public int AvgFps { get; init; }
     [JsonPropertyName("low_1pct")] public int? Low1Pct { get; init; }
+    [JsonPropertyName("live_fps")] public int? LiveFps { get; init; }
     [JsonPropertyName("source_type")] public string? SourceType { get; init; }
+    [JsonPropertyName("is_menu_or_settings_visible")] public bool? IsMenuOrSettingsVisible { get; init; }
     [JsonPropertyName("scene_type")] public string? SceneType { get; init; }
     [JsonPropertyName("is_cpu_bottlenecked")] public bool IsCpuBottlenecked { get; init; }
     [JsonPropertyName("warning_flag")] public string? WarningFlag { get; init; }
