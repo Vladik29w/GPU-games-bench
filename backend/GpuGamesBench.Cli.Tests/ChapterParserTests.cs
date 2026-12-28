@@ -151,4 +151,36 @@ public sealed class ChapterParserTests
             ],
             chapters.Select(c => c.Title).ToArray());
     }
+
+    [Fact]
+    public void Parse_SpaceSeparatedTrailingTimestamps_ParsesPandaBenchmarksChapters()
+    {
+        const string description = """
+            Note: stutter fixed at 1:23
+            1080p HIGH 0:00
+            1080p ULTRA 1:23
+            1080p ULTRA / DLSS Q 3:32
+            1440p HIGH 5:14
+            1440p ULTRA / RTX ON / DLSS B 10:02
+            4K HIGH / DLSS P 13:33
+            """;
+
+        var chapters = ChapterParser.Parse(description, videoDurationSec: 917, tailWindowSec: 6);
+
+        Assert.Equal(
+            [
+                "1080p HIGH",
+                "1080p ULTRA",
+                "1080p ULTRA / DLSS Q",
+                "1440p HIGH",
+                "1440p ULTRA / RTX ON / DLSS B",
+                "4K HIGH / DLSS P"
+            ],
+            chapters.Select(c => c.Title).ToArray());
+
+        Assert.Equal(74, chapters[0].StartSec);
+        Assert.Equal(80, chapters[0].EndSec);
+        Assert.Equal(908, chapters[^1].StartSec);
+        Assert.Equal(914, chapters[^1].EndSec);
+    }
 }

@@ -196,4 +196,30 @@ public sealed class BenchmarkValidatorTests
         Assert.Contains(result.Runs, r => r.UpscalerTech == UpscalerTech.Fsr && r.AvgFps == 68);
         Assert.Contains(result.Runs, r => r.UpscalerTech == UpscalerTech.Xess && r.AvgFps == 66);
     }
+
+    [Fact]
+    public void Validate_AcceptsTsrUpscalerTech()
+    {
+        var extraction = new GeminiExtractionDto
+        {
+            IsValidBenchmark = true,
+            Runs =
+            [
+                new()
+                {
+                    GpuSlug = "rx-7800-xt-16gb", GameSlug = "silent-hill-townfall", GameTitle = "Silent Hill: Townfall",
+                    Resolution = "1440p", Preset = "max", UpscalerTech = "tsr", UpscalerMode = "quality",
+                    FrameGenMode = "off", RtLevel = "rt", AvgFps = 64, Low1Pct = 50,
+                    SourceType = "overlay", SceneType = "gameplay", IsCpuBottlenecked = false, TimestampSec = 261
+                }
+            ]
+        };
+
+        var result = BenchmarkValidator.Validate(extraction, KnownGpus, KnownGames);
+
+        Assert.True(result.IsValid);
+        var run = Assert.Single(result.Runs);
+        Assert.Equal(UpscalerTech.Tsr, run.UpscalerTech);
+        Assert.Equal("tsr", run.UpscalerTech.ToWire());
+    }
 }
