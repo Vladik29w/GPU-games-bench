@@ -175,7 +175,7 @@ export class ComparePageComponent implements OnInit {
     const q = this.route.snapshot.queryParamMap;
     const initialTab = parseTabParam(q.get('tab'));
     this.activeTab.set(initialTab);
-    this.titleService.setTitle('GPU Comparison — GPU Games Bench');
+    this.titleService.setTitle('GPU Comparison — GPU in games');
     this.filters.set(this.readFiltersFromQueryMap(q));
 
     if (this.isBrowser) {
@@ -219,7 +219,7 @@ export class ComparePageComponent implements OnInit {
         error: () => {
           this.loadingCatalog.set(false);
           this.catalogError.set(
-            'Could not connect to the GPU Games Bench API. Make sure the backend is available at /api.',
+            'Could not connect to the GPU in games API. Make sure the backend is available at /api.',
           );
         },
       });
@@ -384,7 +384,7 @@ export class ComparePageComponent implements OnInit {
         upscalerMode: filters.upscalerMode,
         rt: filters.rt ? null : 'off',
         fg: filters.fg ? 'on' : null,
-        complete: filters.completeOnly ? 'on' : null,
+        complete: filters.completeOnly ? null : 'off',
         game: filters.game,
       },
       replaceUrl,
@@ -402,7 +402,7 @@ export class ComparePageComponent implements OnInit {
       upscalerMode: this.cleanParam(q.get('upscalerMode')),
       rt: rtParam !== 'off' && rtParam !== 'false',
       fg: fgParam === 'on' || fgParam === 'true',
-      completeOnly: completeParam === 'on' || completeParam === 'true',
+      completeOnly: completeParam !== 'off' && completeParam !== 'false',
       game: this.cleanParam(q.get('game')),
     };
   }

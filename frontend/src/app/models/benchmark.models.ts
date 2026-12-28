@@ -77,7 +77,7 @@ export const EMPTY_FILTERS: CompareFilters = {
   upscalerMode: null,
   rt: true,
   fg: false,
-  completeOnly: false,
+  completeOnly: true,
   game: null,
 };
 
