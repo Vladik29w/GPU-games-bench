@@ -97,10 +97,13 @@ public sealed class CompareService(AppDbContext db)
                 r.Video.PublishedAt))
             .ToListAsync(ct);
 
+    private static UpscalerMode NormalizeForComparison(UpscalerMode mode) =>
+        mode == UpscalerMode.UltraQuality ? UpscalerMode.Quality : mode;
+
     private static AvailableFiltersDto BuildAvailableFilters(IReadOnlyList<RunProjection> runs) => new(
         runs.Select(r => r.Resolution).Distinct().Order().ToList(),
         runs.Select(r => r.Preset).Distinct().Order().ToList(),
-        runs.Select(r => r.UpscalerMode).Distinct().Order().ToList(),
+        runs.Select(r => NormalizeForComparison(r.UpscalerMode)).Distinct().Order().ToList(),
         runs.Select(r => r.RtLevel).Distinct().Order().ToList(),
         runs.Select(r => r.FrameGenMode).Distinct().Order().ToList());
 
@@ -165,7 +168,9 @@ public sealed class CompareService(AppDbContext db)
 
         if (filters.UpscalerMode is { } upscalerMode)
         {
-            runs = runs.Where(r => r.UpscalerMode == upscalerMode);
+            runs = upscalerMode == UpscalerMode.Quality
+                ? runs.Where(r => r.UpscalerMode is UpscalerMode.Quality or UpscalerMode.UltraQuality)
+                : runs.Where(r => r.UpscalerMode == upscalerMode);
         }
 
         if (filters.RtLevel is { } rt)
@@ -190,17 +195,17 @@ public sealed class CompareService(AppDbContext db)
         IReadOnlyList<Gpu> orderedGpus,
         IEnumerable<RunProjection> filteredRuns)
     {
-        var gpuSlugById = orderedGpus.ToDictionary(g => g.Id, g => g.Slug);
+        var gpuById = orderedGpus.ToDictionary(g => g.Id);
 
         return filteredRuns
             .GroupBy(r => new RowKey(
                 r.GameSlug.ToLowerInvariant(),
                 r.Resolution,
                 r.Preset,
-                r.UpscalerMode,
+                NormalizeForComparison(r.UpscalerMode),
                 r.RtLevel,
                 r.FrameGenMode))
-            .Select(group => BuildRow(group, orderedGpus, gpuSlugById))
+            .Select(group => BuildRow(group, orderedGpus, gpuById))
             .OrderBy(r => r.GameTitle, StringComparer.OrdinalIgnoreCase)
             .ThenBy(r => r.Resolution)
             .ThenBy(r => r.Preset)
@@ -210,10 +215,18 @@ public sealed class CompareService(AppDbContext db)
             .ToList();
     }
 
+    private static UpscalerTech GetPreferredUpscaler(GpuVendor vendor) => vendor switch
+    {
+        GpuVendor.Nvidia => UpscalerTech.Dlss,
+        GpuVendor.Amd => UpscalerTech.Fsr,
+        GpuVendor.Intel => UpscalerTech.Xess,
+        _ => UpscalerTech.Native
+    };
+
     private static CompareRowDto BuildRow(
         IGrouping<RowKey, RunProjection> group,
         IReadOnlyList<Gpu> orderedGpus,
-        Dictionary<short, string> gpuSlugById)
+        Dictionary<short, Gpu> gpuById)
     {
         var sample = group.First();
         var resultsByGpu = orderedGpus.ToDictionary(
@@ -225,12 +238,17 @@ public sealed class CompareService(AppDbContext db)
 
         foreach (var gpuGroup in group.GroupBy(r => r.GpuId))
         {
+            var gpu = gpuById[gpuGroup.Key];
+            var preferredUpscaler = GetPreferredUpscaler(gpu.Vendor);
+
             var newest = gpuGroup
-                .OrderByDescending(r => r.PublishedAt)
+                .OrderByDescending(r => r.UpscalerTech == preferredUpscaler)
+                .ThenByDescending(r => r.PublishedAt)
+                .ThenByDescending(r => r.UpscalerMode == UpscalerMode.Quality)
                 .ThenByDescending(r => r.RunId)
                 .First();
 
-            var gpuSlug = gpuSlugById[newest.GpuId];
+            var gpuSlug = gpu.Slug;
             var youtubeUrl = $"https://www.youtube.com/watch?v={newest.YoutubeVideoId}&t={newest.TimestampSec}s";
 
             resultsByGpu[gpuSlug] = new BenchmarkCellDto(
@@ -243,7 +261,8 @@ public sealed class CompareService(AppDbContext db)
                 newest.PublishedAt,
                 newest.SourceType,
                 newest.TestCpu,
-                newest.WarningFlag);
+                newest.WarningFlag,
+                newest.UpscalerMode);
 
             if (newest.AvgFps > bestAvgFps)
             {
@@ -256,7 +275,7 @@ public sealed class CompareService(AppDbContext db)
             sample.GameTitle,
             sample.Resolution,
             sample.Preset,
-            sample.UpscalerMode,
+            group.Key.UpscalerMode,
             sample.RtLevel,
             sample.FrameGenMode,
             bestAvgFps,

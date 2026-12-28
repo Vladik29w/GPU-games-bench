@@ -82,3 +82,38 @@ Content-Type: application/json
 ### Admin: Delete video (cascade deletes benchmark runs)
 DELETE {{HostAddress}}/api/admin/videos/{{SampleYoutubeId}}
 X-Admin-Secret: {{AdminSecret}}
+
+### Admin: Create GPU
+POST {{HostAddress}}/api/admin/gpus
+X-Admin-Secret: {{AdminSecret}}
+Content-Type: application/json
+
+{
+  "slug": "rtx-5060-ti-16gb",
+  "name": "GeForce RTX 5060 Ti 16GB",
+  "vendor": "NVIDIA",
+  "vramGb": 16,
+  "memoryType": "GDDR7",
+  "busWidthBit": 128,
+  "boostClockMhz": 2572,
+  "tdpW": 180
+}
+
+### Admin: Upsert GPU (create or update by slug)
+PUT {{HostAddress}}/api/admin/gpus/rtx-5060-ti-16gb
+X-Admin-Secret: {{AdminSecret}}
+Content-Type: application/json
+
+{
+  "name": "GeForce RTX 5060 Ti 16GB",
+  "vendor": "NVIDIA",
+  "vramGb": 16,
+  "memoryType": "GDDR7",
+  "busWidthBit": 128,
+  "boostClockMhz": 2572,
+  "tdpW": 180
+}
+
+### Admin: Delete GPU (fails with 409 if referenced by benchmark runs)
+DELETE {{HostAddress}}/api/admin/gpus/rtx-5060-ti-16gb
+X-Admin-Secret: {{AdminSecret}}

@@ -11,6 +11,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddScoped<CatalogService>();
 builder.Services.AddScoped<CompareService>();
 builder.Services.AddScoped<VideoIngestService>();
+builder.Services.AddScoped<AdminGpuService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -54,7 +55,10 @@ builder.Services.AddOutputCache(options =>
 
 var app = builder.Build();
 
-await DatabaseSeeder.SeedAsync(app.Services, app.Logger);
+await DatabaseMigrator.MigrateAsync(
+    app.Services,
+    app.Logger,
+    tolerateConnectionErrors: app.Environment.IsDevelopment());
 
 if (app.Environment.IsDevelopment())
 {
@@ -75,5 +79,6 @@ app.MapHealthEndpoints();
 app.MapCatalogEndpoints();
 app.MapCompareEndpoints();
 app.MapAdminVideoEndpoints();
+app.MapAdminGpuEndpoints();
 
 app.Run();
