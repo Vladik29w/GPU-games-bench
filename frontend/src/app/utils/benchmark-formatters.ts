@@ -62,6 +62,7 @@ export function formatUpscalerTech(value: string): string {
     dlss: 'DLSS',
     fsr: 'FSR',
     xess: 'XeSS',
+    tsr: 'TSR',
   };
   const key = value.trim().toLowerCase();
   return labels[key] ?? value.toUpperCase();
