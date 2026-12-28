@@ -1,3 +1,6 @@
 <Solution>
+  <Project Path="GpuGamesBench.Contracts/GpuGamesBench.Contracts.csproj" />
   <Project Path="GpuGamesBench.Api/GpuGamesBench.Api.csproj" />
+  <Project Path="GpuGamesBench.Cli/GpuGamesBench.Cli.csproj" />
+  <Project Path="GpuGamesBench.Cli.Tests/GpuGamesBench.Cli.Tests.csproj" />
 </Solution>
