@@ -498,3 +498,4 @@ bazel-out/
 .env.local
 .env.*.local
 appsettings.Local.json
+rejected-videos.json
