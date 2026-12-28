@@ -40,3 +40,13 @@ public sealed record IngestResponseDto(
     int InsertedRunsCount,
     bool ReplacedExisting
 );
+
+public sealed record UpsertGpuRequestDto(
+    string Name,
+    GpuVendor Vendor,
+    short VramGb,
+    MemoryType? MemoryType = null,
+    short? BusWidthBit = null,
+    short? BoostClockMhz = null,
+    short? TdpW = null
+);

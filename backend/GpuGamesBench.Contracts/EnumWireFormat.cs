@@ -97,6 +97,7 @@ public static class EnumWireFormat
         UpscalerTech.Dlss => "dlss",
         UpscalerTech.Fsr => "fsr",
         UpscalerTech.Xess => "xess",
+        UpscalerTech.Tsr => "tsr",
         _ => throw new ArgumentOutOfRangeException(nameof(value), value, null)
     };
 
@@ -108,6 +109,7 @@ public static class EnumWireFormat
             case "dlss": result = UpscalerTech.Dlss; return true;
             case "fsr": result = UpscalerTech.Fsr; return true;
             case "xess": result = UpscalerTech.Xess; return true;
+            case "tsr": result = UpscalerTech.Tsr; return true;
             default: result = default; return false;
         }
     }

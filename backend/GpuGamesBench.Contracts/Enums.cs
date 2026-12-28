@@ -45,7 +45,8 @@ public enum UpscalerTech : byte
     Native = 0,
     Dlss = 1,
     Fsr = 2,
-    Xess = 3
+    Xess = 3,
+    Tsr = 4
 }
 
 [JsonConverter(typeof(UpscalerModeJsonConverter))]
